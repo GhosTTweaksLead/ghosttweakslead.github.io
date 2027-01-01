@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Slide Tweaks - Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <section id="login-view" class="login-wrap">
+    <div class="glass login-card">
+      <div class="brand">
+        <img src="logo.png" alt="Slide Tweaks" width="44" height="44">
+        <div><h1>Slide Tweaks</h1><p class="muted">Administrator access</p></div>
+      </div>
+      <p class="hint">Sign in to manage licence keys and tweaks. Credentials are verified by the backend server; nothing is stored in this page.</p>
+      <form id="login-form" autocomplete="on">
+        <label>Username <input name="username" autocomplete="username" required maxlength="64"></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button type="submit" class="primary">Sign in</button>
+        <div id="login-error" class="err" role="alert"></div>
+      </form>
+      <div id="api-status" class="muted small"></div>
+    </div>
+  </section>
+
+  <div id="app-view" class="hidden">
+    <header class="glass topbar">
+      <div class="brand">
+        <img src="logo.png" alt="Slide Tweaks" width="36" height="36">
+        <div><strong>Slide Tweaks</strong><span class="muted"> / Admin</span></div>
+      </div>
+      <div class="top-actions">
+        <span id="who" class="muted"></span>
+        <button id="logout" class="ghost small">Log out</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="glass side">
+        <button class="nav-btn active" data-view="overview">Overview</button>
+        <button class="nav-btn" data-view="keys">Licence Keys</button>
+        <button class="nav-btn" data-view="tweaks">Tweaks</button>
+        <button class="nav-btn" data-view="audit">Audit Log</button>
+        <div class="side-foot muted small">Server-authoritative backend<br>Session kept in memory only</div>
+      </nav>
+
+      <main>
+        <section id="view-overview" class="view">
+          <h2>Overview</h2>
+          <div id="stats" class="stats"></div>
+          <div class="glass panel">
+            <h3>Recent activity</h3>
+            <div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>HWID</th><th>Detail</th></tr></thead><tbody id="overview-events"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="view-keys" class="view hidden">
+          <h2>Licence Keys</h2>
+          <div class="grid-2">
+            <div class="glass panel">
+              <h3>Generate keys</h3>
+              <form id="gen-form">
+                <div class="row">
+                  <label>Count <input type="number" name="count" min="1" max="100" value="1" required></label>
+                  <label>Max activations <input type="number" name="max_activations" min="1" max="10" value="1"></label>
+                </div>
+                <label>Notes <input name="notes" maxlength="255" placeholder="Customer / reseller"></label>
+                <label class="check"><input type="checkbox" name="is_lifetime"> Lifetime licence</label>
+                <label>Expires in days <input type="number" name="expires_in_days" min="1" max="36500" value="30"></label>
+                <button type="submit" class="primary">Generate</button>
+              </form>
+              <div id="gen-result" class="generated hidden"></div>
+            </div>
+            <div class="glass panel">
+              <h3>Search &amp; filter</h3>
+              <form id="search-form">
+                <label>Search (full key, hint, HWID, notes) <input name="q" placeholder="ST-..."></label>
+                <label>Status
+                  <select name="status_filter">
+                    <option value="">All</option><option value="active">Active</option>
+                    <option value="expired">Expired</option><option value="revoked">Revoked</option>
+                    <option value="banned">Banned</option>
+                  </select>
+                </label>
+                <button type="submit">Search</button>
+              </form>
+              <p class="muted small">Full keys are stored only as salted HMAC hashes on the server. Only the last 4 characters appear here; generated keys are shown once.</p>
+            </div>
+          </div>
+          <div class="glass panel">
+            <h3>All keys <span id="key-total" class="muted small"></span></h3>
+            <div class="table-wrap"><table>
+              <thead><tr><th>ID</th><th>Key hint</th><th>Status</th><th>Expiry</th><th>HWID</th><th>Activations</th><th>Notes</th><th>Actions</th></tr></thead>
+              <tbody id="keys-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <section id="view-tweaks" class="view hidden">
+          <h2>Tweaks Catalogue</h2>
+          <div class="glass panel">
+            <p class="muted">Free and paid tweaks are defined on the server. Paid unlocking via licence key is planned as the next step.</p>
+            <div id="tweaks-summary" class="stats"></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Tweak</th><th>Category</th><th>Tier</th><th>Licence unlock</th></tr></thead>
+              <tbody id="tweaks-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <section id="view-audit" class="view hidden">
+          <h2>Audit Log</h2>
+          <div class="glass panel">
+            <div class="table-wrap"><table>
+              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+              <tbody id="audit-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="history-dialog" class="glass">
+    <h3>Activation history</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Time</th><th>Event</th><th>HWID</th><th>Detail</th></tr></thead>
+      <tbody id="history-body"></tbody>
+    </table></div>
+    <button id="close-history" class="ghost small">Close</button>
+  </dialog>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
