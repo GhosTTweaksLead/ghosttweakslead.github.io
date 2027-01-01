@@ -104,7 +104,13 @@ async function keyAction(act, id) {
     document.getElementById('history-dialog').showModal();
     return;
   }
-  if (act === 'delete' && !confirm('Delete this licence key permanently?')) return;
+  if (act === 'delete') {
+    if (!confirm('Delete this licence key permanently?')) return;
+    await api(`/api/dashboard/keys/${id}`, { method: 'DELETE' });
+    toast('delete completed');
+    await loadKeys();
+    return;
+  }
   const body = act === 'ban' ? JSON.stringify({ reason: 'banned via dashboard' }) : undefined;
   await api(`/api/dashboard/keys/${id}/${act}`, { method: 'POST', body });
   toast(act + ' completed');
