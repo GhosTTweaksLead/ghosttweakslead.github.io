@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <!-- Restricts scripts and outbound requests so a tampered config.js/app.js cannot exfiltrate the session token.
+       If apiBase in config.js changes, update connect-src here as well. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://srv2326141.hstgr.cloud; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
   <title>Slide Tweaks - Admin</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <div class="ambient"></div>
@@ -16,7 +19,7 @@
         <img src="logo.png" alt="Slide Tweaks" width="44" height="44">
         <div><h1>Slide Tweaks</h1><p class="muted">Administrator access</p></div>
       </div>
-      <p class="hint">Sign in to manage licence keys and tweaks. Credentials are verified by the backend server; nothing is stored in this page.</p>
+      <p class="hint">Sign in to manage licence keys, devices, accounts and signed updates. Credentials are verified by the backend server; nothing is stored in this page.</p>
       <form id="login-form" autocomplete="on">
         <label>Username <input name="username" autocomplete="username" required maxlength="64"></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
@@ -43,6 +46,9 @@
       <nav class="glass side">
         <button class="nav-btn active" data-view="overview">Overview</button>
         <button class="nav-btn" data-view="keys">Licence Keys</button>
+        <button class="nav-btn" data-view="activity">Device Activity</button>
+        <button class="nav-btn" data-view="bans">Bans &amp; Users</button>
+        <button class="nav-btn" data-view="releases">Auto Updates</button>
         <button class="nav-btn" data-view="tweaks">Tweaks</button>
         <button class="nav-btn" data-view="audit">Audit Log</button>
         <div class="side-foot muted small">Server-authoritative backend<br>Session kept in memory only</div>
@@ -54,19 +60,19 @@
           <div id="stats" class="stats"></div>
           <div class="glass panel">
             <h3>Recent activity</h3>
-            <div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>HWID</th><th>Detail</th></tr></thead><tbody id="overview-events"></tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>HWID</th><th>IP</th><th>Detail</th></tr></thead><tbody id="overview-events"></tbody></table></div>
           </div>
         </section>
 
         <section id="view-keys" class="view hidden">
-          <h2>Licence Keys</h2>
+          <h2>Licence Keys <span class="muted small">Strictly one HWID per key</span></h2>
           <div class="grid-2">
             <div class="glass panel">
               <h3>Generate keys</h3>
               <form id="gen-form">
                 <div class="row">
                   <label>Count <input type="number" name="count" min="1" max="100" value="1" required></label>
-                  <label>Max activations <input type="number" name="max_activations" min="1" max="10" value="1"></label>
+                  <label>Max activations <input type="number" name="max_activations" min="1" max="1" value="1" readonly></label>
                 </div>
                 <label>Notes <input name="notes" maxlength="255" placeholder="Customer / reseller"></label>
                 <label class="check"><input type="checkbox" name="is_lifetime"> Lifetime licence</label>
@@ -78,7 +84,7 @@
             <div class="glass panel">
               <h3>Search &amp; filter</h3>
               <form id="search-form">
-                <label>Search (full key, hint, HWID, notes) <input name="q" placeholder="ST-..."></label>
+                <label>Search (full key, hint, HWID, IP, account, notes) <input name="q" placeholder="ST-..."></label>
                 <label>Status
                   <select name="status_filter">
                     <option value="">All</option><option value="active">Active</option>
@@ -94,8 +100,70 @@
           <div class="glass panel">
             <h3>All keys <span id="key-total" class="muted small"></span></h3>
             <div class="table-wrap"><table>
-              <thead><tr><th>ID</th><th>Key hint</th><th>Status</th><th>Expiry</th><th>HWID</th><th>Activations</th><th>Notes</th><th>Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Key hint</th><th>Status</th><th>Expiry</th><th>HWID</th><th>Last IP</th><th>Last online</th><th>Account</th><th>Activations</th><th>Notes</th><th>Actions</th></tr></thead>
               <tbody id="keys-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <section id="view-activity" class="view hidden">
+          <h2>Device Activity</h2>
+          <div class="glass panel">
+            <p class="muted small">Every activation, validation, HWID rejection, ban and password event with HWID, IP address and UTC timestamp.</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Time</th><th>Key ID</th><th>Event</th><th>HWID</th><th>IP</th><th>Detail</th></tr></thead>
+              <tbody id="activity-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <section id="view-bans" class="view hidden">
+          <h2>Bans &amp; Customer Accounts</h2>
+          <div class="grid-2">
+            <div class="glass panel">
+              <h3>Ban a device or IP</h3>
+              <p class="muted small">Banned devices immediately see a large skull screen when they open Slide Tweaks. Banning a key or account also adds its bound HWID here.</p>
+              <form id="ban-form">
+                <label>Type
+                  <select name="device_type"><option value="hwid">HWID</option><option value="ip">IP address</option></select>
+                </label>
+                <label>Value <input name="value" required maxlength="128" placeholder="HWID hex or IP"></label>
+                <label>Reason <input name="reason" maxlength="255" placeholder="Reason shown on the banned screen"></label>
+                <button type="submit" class="danger">Ban device</button>
+              </form>
+              <h3>Active device bans</h3>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Type</th><th>Value</th><th>Reason</th><th>Created</th><th></th></tr></thead>
+                <tbody id="bans-body"></tbody>
+              </table></div>
+            </div>
+            <div class="glass panel">
+              <h3>Portal accounts</h3>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Email</th><th>Key</th><th>HWID</th><th>Last IP</th><th>Resets</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="users-body"></tbody>
+              </table></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-releases" class="view hidden">
+          <h2>Auto Updates (signed releases)</h2>
+          <div class="glass panel">
+            <p class="muted small">Upload a new SlideTweaks.exe. The server hashes and RSA-signs it; clients verify the signature before replacing themselves and always ask "Update now or not? (Yes recommended)".</p>
+            <form id="release-form">
+              <div class="row">
+                <label>Version (e.g. 1.1.0) <input name="version" pattern="[0-9]+\\.[0-9]+\\.[0-9]+" required></label>
+                <label>Release notes <input name="notes" maxlength="500" placeholder="What changed"></label>
+              </div>
+              <label>SlideTweaks.exe <input type="file" name="file" accept=".exe" required></label>
+              <label class="check"><input type="checkbox" name="activate" checked> Activate immediately (clients will be prompted to update)</label>
+              <button type="submit" class="primary">Publish signed update</button>
+            </form>
+            <h3>Releases</h3>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Version</th><th>Size</th><th>SHA256</th><th>Notes</th><th>Active</th><th>Actions</th></tr></thead>
+              <tbody id="releases-body"></tbody>
             </table></div>
           </div>
         </section>
@@ -128,14 +196,14 @@
   <dialog id="history-dialog" class="glass">
     <h3>Activation history</h3>
     <div class="table-wrap"><table>
-      <thead><tr><th>Time</th><th>Event</th><th>HWID</th><th>Detail</th></tr></thead>
+      <thead><tr><th>Time</th><th>Event</th><th>HWID</th><th>IP</th><th>Detail</th></tr></thead>
       <tbody id="history-body"></tbody>
     </table></div>
     <button id="close-history" class="ghost small">Close</button>
   </dialog>
   <div id="toast" class="toast hidden"></div>
 
-  <script src="config.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="config.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
