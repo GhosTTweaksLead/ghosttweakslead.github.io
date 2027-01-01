@@ -8,7 +8,7 @@
        If apiBase in config.js changes, update connect-src here as well. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://srv2326141.hstgr.cloud; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
   <title>Slide Tweaks - Admin</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div class="ambient"></div>
@@ -27,6 +27,10 @@
         <div id="login-error" class="err" role="alert"></div>
       </form>
       <div id="api-status" class="muted small"></div>
+      <div class="foot-links">
+        <a href="https://srv2326141.hstgr.cloud/download">Download Slide Tweaks</a> &middot;
+        <a href="https://srv2326141.hstgr.cloud/portal">Customer Portal</a>
+      </div>
     </div>
   </section>
 
@@ -75,8 +79,7 @@
                   <label>Max activations <input type="number" name="max_activations" min="1" max="1" value="1" readonly></label>
                 </div>
                 <label>Notes <input name="notes" maxlength="255" placeholder="Customer / reseller"></label>
-                <label class="check"><input type="checkbox" name="is_lifetime"> Lifetime licence</label>
-                <label>Expires in days <input type="number" name="expires_in_days" min="1" max="36500" value="30"></label>
+                <p class="muted small">All keys are lifetime licences with no expiry and strictly one HWID per key.</p>
                 <button type="submit" class="primary">Generate</button>
               </form>
               <div id="gen-result" class="generated hidden"></div>
@@ -88,8 +91,7 @@
                 <label>Status
                   <select name="status_filter">
                     <option value="">All</option><option value="active">Active</option>
-                    <option value="expired">Expired</option><option value="revoked">Revoked</option>
-                    <option value="banned">Banned</option>
+                    <option value="revoked">Revoked</option><option value="banned">Banned</option>
                   </select>
                 </label>
                 <button type="submit">Search</button>
@@ -100,7 +102,7 @@
           <div class="glass panel">
             <h3>All keys <span id="key-total" class="muted small"></span></h3>
             <div class="table-wrap"><table>
-              <thead><tr><th>ID</th><th>Key hint</th><th>Status</th><th>Expiry</th><th>HWID</th><th>Last IP</th><th>Last online</th><th>Account</th><th>Activations</th><th>Notes</th><th>Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Key hint</th><th>Status</th><th>Validity</th><th>HWID</th><th>Last IP</th><th>Last online</th><th>Account</th><th>Activations</th><th>Notes</th><th>Actions</th></tr></thead>
               <tbody id="keys-body"></tbody>
             </table></div>
           </div>
@@ -204,6 +206,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="config.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

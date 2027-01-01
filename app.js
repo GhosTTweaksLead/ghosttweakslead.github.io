@@ -55,7 +55,7 @@ async function loadOverview() {
   const [stats, audit] = await Promise.all([api('/api/dashboard/stats'), api('/api/dashboard/audit?limit=10')]);
   const cards = [
     ['Total keys', stats.total_keys], ['Active', stats.active_keys], ['Activated', stats.activated_keys],
-    ['Lifetime', stats.lifetime_keys], ['Expired', stats.expired_keys], ['Revoked', stats.revoked_keys],
+    ['Lifetime', stats.lifetime_keys], ['Revoked', stats.revoked_keys],
     ['Banned', stats.banned_keys], ['Activations 24h', stats.activations_last_24h],
     ['Validations 24h', stats.validations_last_24h], ['Banned devices', stats.banned_devices],
     ['Portal accounts', stats.portal_users], ['Active release', stats.active_release || 'none']
@@ -84,7 +84,7 @@ function renderKeys(res) {
     return `<tr>
       <td>${esc(k.id)}</td><td><code>****-${esc(k.key_hint)}</code></td>
       <td class="status ${esc(k.status)}">${esc(k.status)}</td>
-      <td>${k.is_lifetime ? 'Lifetime' : esc(k.expires_at || '-')}</td>
+      <td>Lifetime</td>
       <td><code title="${esc(k.hwid || '')}">${esc(short(k.hwid, 20))}</code></td>
       <td>${esc(k.last_ip || '-')}</td>
       <td>${esc(k.last_seen_at || '-')}</td>
@@ -209,14 +209,12 @@ document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', (
 document.getElementById('gen-form').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
-  const is_lifetime = f.get('is_lifetime') === 'on';
   try {
     const res = await api('/api/dashboard/keys/generate', {
       method: 'POST',
       body: JSON.stringify({
         count: Number(f.get('count')), max_activations: 1,
-        notes: String(f.get('notes') || ''), is_lifetime,
-        expires_in_days: is_lifetime ? null : Number(f.get('expires_in_days'))
+        notes: String(f.get('notes') || '')
       })
     });
     const box = document.getElementById('gen-result');
